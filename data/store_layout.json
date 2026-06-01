@@ -1,0 +1,25 @@
+{
+  "STORE_BLR_002": {
+    "name": "Purplle Bangalore Koramangala",
+    "zones": ["ENTRANCE", "SKINCARE", "HAIRCARE", "FRAGRANCES", "MAKEUP", "BILLING"],
+    "cameras": [
+      "CAM_ENTRY_01",
+      "CAM_ZONE_SKINCARE_01",
+      "CAM_ZONE_HAIRCARE_01",
+      "CAM_ZONE_FRAGRANCES_01",
+      "CAM_ZONE_MAKEUP_01",
+      "CAM_BILLING_01"
+    ]
+  },
+  "STORE_MUM_001": {
+    "name": "Purplle Mumbai Andheri",
+    "zones": ["ENTRANCE", "SKINCARE", "HAIRCARE", "MAKEUP", "BILLING"],
+    "cameras": [
+      "CAM_ENTRY_01",
+      "CAM_ZONE_SKINCARE_01",
+      "CAM_ZONE_HAIRCARE_01",
+      "CAM_ZONE_MAKEUP_01",
+      "CAM_BILLING_01"
+    ]
+  }
+}

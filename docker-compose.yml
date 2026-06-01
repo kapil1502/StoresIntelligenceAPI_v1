@@ -1,0 +1,13 @@
+version: "3.9"
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data
+    environment:
+      - DATABASE_URL=sqlite:///./data/store_intelligence.db
+      - LOG_LEVEL=INFO
+      - POS_CSV_PATH=data/pos_transactions.csv
+      - STORE_LAYOUT_PATH=data/store_layout.json
