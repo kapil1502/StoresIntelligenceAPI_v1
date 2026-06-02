@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import sys
 from contextlib import asynccontextmanager
@@ -11,8 +12,9 @@ from app.database import engine
 from app.middleware.error_handler import db_exception_handler, generic_exception_handler
 from app.middleware.logging_middleware import StructuredLoggingMiddleware
 from app.models import Base
-from app.routers import events, health, stores
+from app.routers import dashboard, events, health, stores
 from app.services.pos_loader import load_pos_data
+from app.websocket_manager import manager
 
 logging.basicConfig(
     stream=sys.stdout,
@@ -26,6 +28,7 @@ async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
     load_pos_data(engine, settings.pos_csv_path)
     app.state.start_time = datetime.now(timezone.utc)
+    manager.set_loop(asyncio.get_running_loop())
     yield
 
 
@@ -42,3 +45,4 @@ app.add_exception_handler(Exception, generic_exception_handler)
 app.include_router(events.router, prefix="/events", tags=["events"])
 app.include_router(stores.router, prefix="/stores", tags=["stores"])
 app.include_router(health.router, tags=["health"])
+app.include_router(dashboard.router, tags=["dashboard"])

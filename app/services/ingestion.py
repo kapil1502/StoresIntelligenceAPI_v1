@@ -7,6 +7,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.schemas import EventIn, FailedEvent, IngestResponse
+from app.websocket_manager import manager
 
 logger = logging.getLogger("store_intelligence")
 
@@ -55,4 +56,19 @@ def process_batch(db: Session, events: list[EventIn]) -> IngestResponse:
             failed.append(FailedEvent(index=i, event_id=evt.event_id, error=str(e)))
 
     db.commit()
+
+    _BROADCAST_TYPES = {"ENTRY", "EXIT", "BILLING_QUEUE_JOIN", "ZONE_DWELL"}
+    for _i, evt in valid_rows:
+        if evt.event_type.value in _BROADCAST_TYPES:
+            manager.broadcast_sync(evt.store_id, {
+                "event_id": evt.event_id,
+                "store_id": evt.store_id,
+                "visitor_id": evt.visitor_id,
+                "event_type": evt.event_type.value,
+                "timestamp": evt.timestamp.isoformat(),
+                "zone_id": evt.zone_id,
+                "dwell_ms": evt.dwell_ms,
+                "metadata": evt.metadata.model_dump() if evt.metadata else None,
+            })
+
     return IngestResponse(accepted=accepted, rejected=len(failed), failed=failed)

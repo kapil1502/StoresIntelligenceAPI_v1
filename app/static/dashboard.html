@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Store Intelligence Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @keyframes pulse-green { 0%,100%{box-shadow:0 0 0 0 rgba(74,222,128,.4)} 50%{box-shadow:0 0 8px 4px rgba(74,222,128,.15)} }
+        .pulse-dot { animation: pulse-green 2s infinite; }
+        .fade-in { animation: fadeIn .3s ease-in; }
+        @keyframes fadeIn { from{opacity:0;transform:translateY(4px)} to{opacity:1;transform:translateY(0)} }
+    </style>
+</head>
+<body class="bg-gray-950 text-white min-h-screen">
+<div class="max-w-7xl mx-auto px-4 py-6">
+
+    <!-- Header -->
+    <header class="flex flex-col sm:flex-row items-start sm:items-center justify-between border-b border-gray-800 pb-4 mb-6">
+        <div>
+            <h1 class="text-2xl font-bold text-indigo-400">Store Intelligence Dashboard</h1>
+            <p class="text-xs text-gray-500 mt-1">Real-time analytics &middot; WebSocket stream</p>
+        </div>
+        <div class="flex items-center gap-3 mt-3 sm:mt-0">
+            <span id="ws-status" class="inline-block w-2.5 h-2.5 rounded-full bg-red-500"></span>
+            <select id="store-select" class="bg-gray-800 border border-gray-700 text-sm rounded px-3 py-1.5 focus:outline-none focus:border-indigo-500">
+                <option value="STORE_BLR_002">STORE_BLR_002</option>
+                <option value="STORE_MUM_001">STORE_MUM_001</option>
+            </select>
+        </div>
+    </header>
+
+    <!-- KPI Cards -->
+    <div class="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
+        <div class="bg-gray-900 border border-gray-800 rounded-lg p-4">
+            <p class="text-[10px] uppercase tracking-widest text-gray-500 mb-1">Active Visitors</p>
+            <p id="kpi-visitors" class="text-3xl font-black text-green-400">0</p>
+        </div>
+        <div class="bg-gray-900 border border-gray-800 rounded-lg p-4">
+            <p class="text-[10px] uppercase tracking-widest text-gray-500 mb-1">Queue Depth</p>
+            <p id="kpi-queue" class="text-3xl font-black text-amber-400">0</p>
+        </div>
+        <div class="bg-gray-900 border border-gray-800 rounded-lg p-4">
+            <p class="text-[10px] uppercase tracking-widest text-gray-500 mb-1">Conversion Rate</p>
+            <p id="kpi-conversion" class="text-3xl font-black text-cyan-400">--%</p>
+        </div>
+        <div class="bg-gray-900 border border-gray-800 rounded-lg p-4">
+            <p class="text-[10px] uppercase tracking-widest text-gray-500 mb-1">Abandonment</p>
+            <p id="kpi-abandon" class="text-3xl font-black text-rose-400">--%</p>
+        </div>
+        <div class="bg-gray-900 border border-gray-800 rounded-lg p-4">
+            <p class="text-[10px] uppercase tracking-widest text-gray-500 mb-1">Data Confidence</p>
+            <p id="kpi-confidence" class="text-xl font-bold text-gray-400 mt-1">--</p>
+        </div>
+    </div>
+
+    <!-- Main Grid: Funnel + Heatmap -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
+        <!-- Funnel -->
+        <div class="bg-gray-900 border border-gray-800 rounded-lg p-5">
+            <h3 class="text-xs uppercase tracking-widest text-gray-500 mb-4">Conversion Funnel</h3>
+            <div id="funnel-container" class="space-y-3">
+                <p class="text-gray-600 text-sm">Loading...</p>
+            </div>
+        </div>
+
+        <!-- Heatmap -->
+        <div class="bg-gray-900 border border-gray-800 rounded-lg p-5">
+            <h3 class="text-xs uppercase tracking-widest text-gray-500 mb-4">Zone Heatmap</h3>
+            <div id="heatmap-container" class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                <p class="text-gray-600 text-sm">Loading...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Anomalies + Dwell -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
+        <!-- Anomalies -->
+        <div class="bg-gray-900 border border-gray-800 rounded-lg p-5">
+            <h3 class="text-xs uppercase tracking-widest text-gray-500 mb-4">Active Anomalies</h3>
+            <div id="anomalies-container" class="space-y-2">
+                <p class="text-gray-600 text-sm">Loading...</p>
+            </div>
+        </div>
+
+        <!-- Avg Dwell Per Zone -->
+        <div class="bg-gray-900 border border-gray-800 rounded-lg p-5">
+            <h3 class="text-xs uppercase tracking-widest text-gray-500 mb-4">Avg Dwell Per Zone</h3>
+            <div id="dwell-container" class="space-y-2">
+                <p class="text-gray-600 text-sm">Loading...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Live Event Log -->
+    <div class="bg-gray-900 border border-gray-800 rounded-lg p-5 mb-6">
+        <div class="flex items-center justify-between mb-3">
+            <h3 class="text-xs uppercase tracking-widest text-gray-500">Live Event Stream</h3>
+            <span id="last-event" class="text-xs text-indigo-400 font-mono">Awaiting events...</span>
+        </div>
+        <div id="log-container" class="h-56 overflow-y-auto font-mono text-[11px] bg-gray-950 p-3 rounded border border-gray-900 space-y-1">
+        </div>
+    </div>
+
+    <!-- Health Footer -->
+    <footer id="health-footer" class="bg-gray-900 border border-gray-800 rounded-lg p-4 text-xs text-gray-500">
+        <span>Health: loading...</span>
+    </footer>
+</div>
+
+<script>
+(function() {
+    // ── State ──
+    let currentStoreId = 'STORE_BLR_002';
+    let activeVisitors = 0;
+    let ws = null;
+    let logCount = 0;
+    const MAX_LOG_ENTRIES = 100;
+
+    // ── DOM refs ──
+    const $visitors  = document.getElementById('kpi-visitors');
+    const $queue     = document.getElementById('kpi-queue');
+    const $conversion = document.getElementById('kpi-conversion');
+    const $abandon   = document.getElementById('kpi-abandon');
+    const $confidence = document.getElementById('kpi-confidence');
+    const $lastEvent = document.getElementById('last-event');
+    const $logBox    = document.getElementById('log-container');
+    const $wsStatus  = document.getElementById('ws-status');
+    const $storeSelect = document.getElementById('store-select');
+
+    // ── WebSocket ──
+    function connectWS(storeId) {
+        if (ws) { ws.onclose = null; ws.close(); }
+        activeVisitors = 0;
+        $visitors.textContent = '0';
+
+        const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+        ws = new WebSocket(`${proto}//${location.host}/ws/live-analytics?store_id=${storeId}`);
+
+        ws.onopen = () => {
+            $wsStatus.className = 'inline-block w-2.5 h-2.5 rounded-full bg-green-400 pulse-dot';
+        };
+
+        ws.onmessage = (evt) => {
+            const d = JSON.parse(evt.data);
+
+            if (d.event_type === 'ENTRY') activeVisitors++;
+            if (d.event_type === 'EXIT' && activeVisitors > 0) activeVisitors--;
+            $visitors.textContent = activeVisitors;
+
+            if (d.metadata && d.metadata.queue_depth != null) {
+                $queue.textContent = d.metadata.queue_depth;
+            }
+
+            $lastEvent.textContent = `${d.event_type} [${d.visitor_id}]`;
+            appendLog(d);
+        };
+
+        ws.onclose = () => {
+            $wsStatus.className = 'inline-block w-2.5 h-2.5 rounded-full bg-red-500';
+            setTimeout(() => connectWS(storeId), 3000);
+        };
+
+        ws.onerror = () => {};
+    }
+
+    function appendLog(d) {
+        const el = document.createElement('div');
+        el.className = 'text-emerald-400/80 fade-in';
+        const zone = d.zone_id || 'THRESHOLD';
+        const ts = d.timestamp ? d.timestamp.substring(11, 19) : '--:--:--';
+        el.textContent = `[${ts}] ${d.event_type.padEnd(22)} | ${d.visitor_id} | ${zone}`;
+        $logBox.appendChild(el);
+        logCount++;
+        if (logCount > MAX_LOG_ENTRIES) {
+            $logBox.removeChild($logBox.firstChild);
+            logCount--;
+        }
+        $logBox.scrollTop = $logBox.scrollHeight;
+    }
+
+    // ── Polling ──
+    async function fetchJSON(url) {
+        try {
+            const r = await fetch(url);
+            if (!r.ok) return null;
+            return await r.json();
+        } catch { return null; }
+    }
+
+    async function refreshAnalytics() {
+        const base = `/stores/${currentStoreId}`;
+        const [metrics, funnel, heatmap, anomalies, health] = await Promise.all([
+            fetchJSON(`${base}/metrics`),
+            fetchJSON(`${base}/funnel`),
+            fetchJSON(`${base}/heatmap`),
+            fetchJSON(`${base}/anomalies`),
+            fetchJSON('/health'),
+        ]);
+        if (metrics) renderMetrics(metrics);
+        if (funnel) renderFunnel(funnel);
+        if (heatmap) renderHeatmap(heatmap);
+        if (anomalies) renderAnomalies(anomalies);
+        if (health) renderHealth(health);
+    }
+
+    // ── Renderers ──
+    function renderMetrics(m) {
+        // Seed visitor count from polled metrics to correct drift
+        activeVisitors = m.unique_visitors;
+        $visitors.textContent = m.unique_visitors;
+        $queue.textContent = m.queue_depth;
+        $conversion.textContent = (m.conversion_rate * 100).toFixed(1) + '%';
+        $abandon.textContent = (m.abandonment_rate * 100).toFixed(1) + '%';
+        $confidence.textContent = m.data_confidence.toUpperCase();
+        $confidence.className = m.data_confidence === 'high'
+            ? 'text-xl font-bold text-green-400 mt-1'
+            : 'text-xl font-bold text-amber-400 mt-1';
+
+        // Dwell per zone
+        const $dwell = document.getElementById('dwell-container');
+        const zones = Object.entries(m.avg_dwell_per_zone);
+        if (zones.length === 0) {
+            $dwell.innerHTML = '<p class="text-gray-600 text-sm">No dwell data</p>';
+            return;
+        }
+        const maxDwell = Math.max(...zones.map(([,v]) => v), 1);
+        $dwell.innerHTML = zones.map(([zone, ms]) => {
+            const secs = (ms / 1000).toFixed(1);
+            const pct = Math.round((ms / maxDwell) * 100);
+            return `<div>
+                <div class="flex justify-between text-xs mb-0.5">
+                    <span class="text-gray-300">${zone}</span>
+                    <span class="text-gray-500">${secs}s</span>
+                </div>
+                <div class="w-full bg-gray-800 rounded-full h-2">
+                    <div class="bg-indigo-500 h-2 rounded-full" style="width:${pct}%"></div>
+                </div>
+            </div>`;
+        }).join('');
+    }
+
+    function renderFunnel(f) {
+        const $el = document.getElementById('funnel-container');
+        if (!f.stages || f.stages.length === 0) {
+            $el.innerHTML = '<p class="text-gray-600 text-sm">No funnel data</p>';
+            return;
+        }
+        const maxCount = f.stages[0].count || 1;
+        const colors = ['bg-indigo-500', 'bg-cyan-500', 'bg-amber-500', 'bg-green-500'];
+        $el.innerHTML = f.stages.map((s, i) => {
+            const pct = Math.round((s.count / maxCount) * 100);
+            return `<div>
+                <div class="flex justify-between text-xs mb-1">
+                    <span class="text-gray-300">${s.stage}</span>
+                    <span class="text-gray-500">${s.count} <span class="text-gray-700">(${s.drop_off_pct.toFixed(1)}% drop)</span></span>
+                </div>
+                <div class="w-full bg-gray-800 rounded-full h-3">
+                    <div class="${colors[i] || 'bg-indigo-500'} h-3 rounded-full transition-all duration-500" style="width:${pct}%"></div>
+                </div>
+            </div>`;
+        }).join('');
+    }
+
+    function renderHeatmap(h) {
+        const $el = document.getElementById('heatmap-container');
+        if (!h.zones || h.zones.length === 0) {
+            $el.innerHTML = '<p class="text-gray-600 text-sm col-span-3">No zone data</p>';
+            return;
+        }
+        $el.innerHTML = h.zones.map(z => {
+            const intensity = z.normalized_score;
+            // Map 0-100 to color: low=blue, mid=yellow, high=red
+            let bg, text;
+            if (intensity > 70) { bg = 'bg-red-900/60 border-red-700'; text = 'text-red-300'; }
+            else if (intensity > 40) { bg = 'bg-amber-900/50 border-amber-700'; text = 'text-amber-300'; }
+            else { bg = 'bg-cyan-900/40 border-cyan-800'; text = 'text-cyan-300'; }
+            return `<div class="${bg} border rounded-lg p-3 text-center">
+                <p class="text-[10px] uppercase tracking-wider text-gray-400">${z.zone_id}</p>
+                <p class="${text} text-2xl font-bold mt-1">${z.normalized_score}</p>
+                <p class="text-[10px] text-gray-500 mt-0.5">${z.visit_count} visits &middot; ${(z.avg_dwell_ms / 1000).toFixed(1)}s</p>
+            </div>`;
+        }).join('');
+    }
+
+    function renderAnomalies(a) {
+        const $el = document.getElementById('anomalies-container');
+        if (!a.anomalies || a.anomalies.length === 0) {
+            $el.innerHTML = '<p class="text-green-500/70 text-sm">No active anomalies</p>';
+            return;
+        }
+        const severityStyle = { CRITICAL: 'border-red-600 bg-red-950/40', WARN: 'border-amber-600 bg-amber-950/30', INFO: 'border-blue-700 bg-blue-950/30' };
+        const severityBadge = { CRITICAL: 'bg-red-600', WARN: 'bg-amber-600', INFO: 'bg-blue-600' };
+        $el.innerHTML = a.anomalies.map(an => {
+            const style = severityStyle[an.severity] || severityStyle.INFO;
+            const badge = severityBadge[an.severity] || severityBadge.INFO;
+            return `<div class="border rounded-lg p-3 ${style}">
+                <div class="flex items-center gap-2 mb-1">
+                    <span class="${badge} text-[10px] font-bold px-1.5 py-0.5 rounded uppercase">${an.severity}</span>
+                    <span class="text-xs text-gray-300 font-semibold">${an.type}</span>
+                </div>
+                <p class="text-xs text-gray-400">${an.description}</p>
+                <p class="text-[10px] text-indigo-400 mt-1">${an.suggested_action}</p>
+            </div>`;
+        }).join('');
+    }
+
+    function renderHealth(h) {
+        const $el = document.getElementById('health-footer');
+        const uptime = Math.round(h.uptime_seconds);
+        const staleStores = (h.stores || []).filter(s => s.stale_feed);
+        let staleHtml = '';
+        if (staleStores.length > 0) {
+            staleHtml = ` &middot; <span class="text-amber-400 font-semibold">STALE FEED: ${staleStores.map(s => s.store_id).join(', ')}</span>`;
+        }
+        const storeFeeds = (h.stores || []).map(s => {
+            const icon = s.stale_feed ? '<span class="text-amber-400">!</span>' : '<span class="text-green-400">&bull;</span>';
+            const ts = s.last_event_timestamp ? s.last_event_timestamp.substring(11, 19) : 'none';
+            return `${icon} ${s.store_id} (${ts})`;
+        }).join(' &nbsp; ');
+        $el.innerHTML = `<span class="text-green-400 font-semibold">${h.status.toUpperCase()}</span> &middot; Uptime: ${uptime}s${staleHtml} &middot; ${storeFeeds}`;
+    }
+
+    // ── Store selector ──
+    $storeSelect.addEventListener('change', (e) => {
+        currentStoreId = e.target.value;
+        connectWS(currentStoreId);
+        refreshAnalytics();
+    });
+
+    // ── Init ──
+    connectWS(currentStoreId);
+    refreshAnalytics();
+    setInterval(refreshAnalytics, 5000);
+})();
+</script>
+</body>
+</html>
