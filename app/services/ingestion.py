@@ -1,15 +1,12 @@
 from __future__ import annotations
 
 import json
-import logging
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.schemas import EventIn, FailedEvent, IngestResponse
 from app.websocket_manager import manager
-
-logger = logging.getLogger("store_intelligence")
 
 
 def process_batch(db: Session, events: list[EventIn]) -> IngestResponse:
@@ -31,7 +28,7 @@ def process_batch(db: Session, events: list[EventIn]) -> IngestResponse:
             metadata_json = evt.metadata.model_dump() if evt.metadata else None
             db.execute(
                 text(
-                    "INSERT OR IGNORE INTO events "
+                    "INSERT OR REPLACE INTO events "
                     "(event_id, store_id, camera_id, visitor_id, event_type, "
                     "timestamp, zone_id, dwell_ms, is_staff, confidence, metadata) "
                     "VALUES (:event_id, :store_id, :camera_id, :visitor_id, :event_type, "
@@ -72,3 +69,13 @@ def process_batch(db: Session, events: list[EventIn]) -> IngestResponse:
             })
 
     return IngestResponse(accepted=accepted, rejected=len(failed), failed=failed)
+
+
+def clear_store_events(db: Session, store_id: str) -> dict:
+    """Delete all events for a given store. Returns count of deleted rows."""
+    result = db.execute(
+        text("DELETE FROM events WHERE store_id = :store_id"),
+        {"store_id": store_id},
+    )
+    db.commit()
+    return {"store_id": store_id, "deleted": result.rowcount}

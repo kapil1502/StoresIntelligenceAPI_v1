@@ -26,7 +26,12 @@ logging.basicConfig(
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
-    load_pos_data(engine, settings.pos_csv_path)
+    load_pos_data(
+        engine,
+        settings.pos_csv_path,
+        fallback_path=settings.pos_csv_fallback,
+        store_map=settings.pos_store_map,
+    )
     app.state.start_time = datetime.now(timezone.utc)
     manager.set_loop(asyncio.get_running_loop())
     yield

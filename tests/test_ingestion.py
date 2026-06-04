@@ -18,10 +18,10 @@ def test_ingest_duplicate_idempotent(client):
     resp1 = client.post("/events/ingest", json={"events": [evt]})
     assert resp1.json()["accepted"] == 1
 
-    # Second call with same event_id — should still succeed (idempotent)
+    # Second call with same event_id — should still succeed (idempotent upsert)
     resp2 = client.post("/events/ingest", json={"events": [evt]})
     assert resp2.status_code == 200
-    # INSERT OR IGNORE means it's silently ignored, still counted as accepted
+    # INSERT OR REPLACE upserts the row, counted as accepted
     assert resp2.json()["accepted"] == 1
 
 

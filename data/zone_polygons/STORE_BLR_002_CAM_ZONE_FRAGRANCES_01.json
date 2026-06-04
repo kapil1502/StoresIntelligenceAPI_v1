@@ -1,0 +1,19 @@
+{
+  "store_id": "STORE_BLR_002",
+  "camera_id": "CAM_ZONE_FRAGRANCES_01",
+  "frame_width": 1920,
+  "frame_height": 1080,
+  "zones": [
+    {
+      "zone_id": "FRAGRANCES",
+      "polygon": [[0, 350], [750, 350], [750, 1080], [0, 1080]],
+      "type": "polygon"
+    },
+    {
+      "zone_id": "MAKEUP",
+      "polygon": [[750, 350], [1920, 300], [1920, 1080], [750, 1080]],
+      "type": "polygon"
+    }
+  ],
+  "entry_lines": []
+}

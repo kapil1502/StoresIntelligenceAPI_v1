@@ -1,0 +1,15 @@
+{
+  "store_id": "STORE_MUM_001",
+  "camera_id": "CAM_ENTRY_02",
+  "frame_width": 960,
+  "frame_height": 1080,
+  "zones": [],
+  "entry_lines": [
+    {
+      "zone_id": "ENTRANCE",
+      "start": [60, 480],
+      "end": [900, 480],
+      "in_direction": "top_to_bottom"
+    }
+  ]
+}

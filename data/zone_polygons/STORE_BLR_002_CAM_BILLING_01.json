@@ -1,0 +1,14 @@
+{
+  "store_id": "STORE_BLR_002",
+  "camera_id": "CAM_BILLING_01",
+  "frame_width": 1920,
+  "frame_height": 1080,
+  "zones": [
+    {
+      "zone_id": "BILLING",
+      "polygon": [[0, 250], [900, 200], [900, 1080], [0, 1080]],
+      "type": "polygon"
+    }
+  ],
+  "entry_lines": []
+}

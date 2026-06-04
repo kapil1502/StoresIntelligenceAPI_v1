@@ -19,5 +19,11 @@ def health_check(request: Request, db: Session = Depends(get_db)):
 @router.post("/admin/reload-pos")
 def reload_pos():
     """Reload POS transactions from CSV (clears existing data first)."""
-    load_pos_data(engine, settings.pos_csv_path, force_reload=True)
+    load_pos_data(
+        engine,
+        settings.pos_csv_path,
+        force_reload=True,
+        fallback_path=settings.pos_csv_fallback,
+        store_map=settings.pos_store_map,
+    )
     return {"status": "ok", "message": "POS data reloaded"}

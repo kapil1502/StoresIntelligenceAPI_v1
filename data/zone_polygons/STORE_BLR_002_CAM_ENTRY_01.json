@@ -1,0 +1,15 @@
+{
+  "store_id": "STORE_BLR_002",
+  "camera_id": "CAM_ENTRY_01",
+  "frame_width": 1920,
+  "frame_height": 1080,
+  "zones": [],
+  "entry_lines": [
+    {
+      "zone_id": "ENTRANCE",
+      "start": [450, 400],
+      "end": [1000, 400],
+      "in_direction": "top_to_bottom"
+    }
+  ]
+}

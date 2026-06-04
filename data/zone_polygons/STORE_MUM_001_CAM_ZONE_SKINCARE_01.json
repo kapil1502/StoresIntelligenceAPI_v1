@@ -1,0 +1,19 @@
+{
+  "store_id": "STORE_MUM_001",
+  "camera_id": "CAM_ZONE_SKINCARE_01",
+  "frame_width": 960,
+  "frame_height": 1080,
+  "zones": [
+    {
+      "zone_id": "SKINCARE",
+      "polygon": [[0, 300], [450, 300], [450, 1080], [0, 1080]],
+      "type": "polygon"
+    },
+    {
+      "zone_id": "HAIRCARE",
+      "polygon": [[450, 300], [960, 300], [960, 1080], [450, 1080]],
+      "type": "polygon"
+    }
+  ],
+  "entry_lines": []
+}
